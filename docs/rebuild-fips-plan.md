@@ -148,7 +148,7 @@ The fresh cluster is the one chance to test things that only happen on a first i
   hooks instead, before `bootstrap`:
 
   ```bash
-  cd ~/workspace/autoshiftv2-wt-281        # branch pr/mch-hook-webhook-wait
+  cd ~/workspace/claude-working-trees/autoshiftv2-wt-281        # branch pr/mch-hook-webhook-wait
   ~/workspace/rhoai-mass-aws/bin/helm upgrade --install advanced-cluster-management advanced-cluster-management \
       -n default --timeout 20m             # hooks on: crd-check now waits for the webhook
   ~/workspace/rhoai-mass-aws/bin/oc get pods -n open-cluster-management | grep crd-check   # its log names each wait
