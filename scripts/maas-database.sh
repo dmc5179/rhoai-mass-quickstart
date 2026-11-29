@@ -30,7 +30,9 @@
 #                           automatic failover. Roughly doubles the cost.
 #   --instance-class <c>    Default: db.t4g.small
 #   --storage <gb>          Default: 20
-#   --engine-version <v>    Default: whatever AWS considers current for postgres
+#   --engine-version <v>    Default: MAAS_DB_ENGINE_VERSION in cluster.env (pinned).
+#                           create fails if AWS no longer offers that exact
+#                           version; automatic minor upgrades are turned off.
 #   --name <id>             Default: <CLUSTER_NAME>-maas
 #   --db-name <n>           Default: maas
 #   --username <u>          Default: maas
@@ -100,6 +102,8 @@ case "$ACTION" in
 esac
 
 . "${ROOT}/cluster.env"
+# The pinned database version: --engine-version wins, else cluster.env.
+ENGINE_VERSION="${ENGINE_VERSION:-${MAAS_DB_ENGINE_VERSION:-}}"
 . "${ROOT}/bin/ocp-env.sh"
 . "${ROOT}/scripts/lib-logging.sh"
 start_logging "maas-database" "${BASH_SOURCE[0]}" ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
@@ -404,6 +408,23 @@ if [ -z "$SG_ID" ] || [ "$SG_ID" = "None" ]; then
         >/dev/null
 fi
 
+
+# The database version is pinned (MAAS_DB_ENGINE_VERSION in cluster.env). Refuse to
+# create anything if AWS no longer offers that exact version, rather than quietly
+# getting a different one.
+[ -n "$ENGINE_VERSION" ] || {
+    echo "Error: no PostgreSQL version pinned. Set MAAS_DB_ENGINE_VERSION in cluster.env" >&2
+    echo "       or pass --engine-version." >&2
+    exit 1; }
+offered="$(aws rds describe-db-engine-versions --engine postgres --engine-version "$ENGINE_VERSION" \
+    --query 'DBEngineVersions[0].EngineVersion' --output text 2>/dev/null || true)"
+if [ "$offered" != "$ENGINE_VERSION" ]; then
+    echo "Error: AWS does not offer PostgreSQL ${ENGINE_VERSION} in ${REGION} any more." >&2
+    echo "       Pick a version deliberately and update MAAS_DB_ENGINE_VERSION in cluster.env:" >&2
+    echo "         aws rds describe-db-engine-versions --engine postgres \\" >&2
+    echo "           --query 'DBEngineVersions[].EngineVersion' --output text" >&2
+    exit 1
+fi
 DB_PASS="$(python3 -I -c "
 import secrets,string
 # RDS rejects / @ \" and space in a master password.
@@ -417,6 +438,7 @@ About to create an RDS instance. This costs money until destroyed.
     identifier   ${DB_ID}
     class        ${INSTANCE_CLASS}
     storage      ${STORAGE_GB} GiB (gp3, encrypted)
+    postgres     ${ENGINE_VERSION} (pinned; no automatic minor upgrades)
     multi-AZ     $([ "$HA" -eq 1 ] && echo 'yes - standby in a second zone, automatic failover' || echo 'no - single instance')
     region       ${REGION}
     network      private subnets only, no public address
@@ -445,7 +467,7 @@ create_args=(
     --copy-tags-to-snapshot
     --tags "Key=Name,Value=${DB_ID}" "${TRACK_TAGS[@]}"
 )
-[ -n "$ENGINE_VERSION" ] && create_args+=(--engine-version "$ENGINE_VERSION")
+create_args+=(--engine-version "$ENGINE_VERSION" --no-auto-minor-version-upgrade)
 [ "$HA" -eq 1 ] && create_args+=(--multi-az) || create_args+=(--no-multi-az)
 
 aws rds create-db-instance "${create_args[@]}" >/dev/null
