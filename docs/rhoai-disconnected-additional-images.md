@@ -80,7 +80,7 @@ fresh install.
 | Image | Tag | Needed only if |
 |---|---|---|
 | `quay.io/modh/ray` ×5 | `2.52.1-py311-cu121`, `2.55.1-py312-cu128`, `2.55.1-py312-cu129-th081`, `2.52.1-py311-rocm61`, `2.55.1-py312-rocm64` | users create Ray clusters (CodeFlare SDK) |
-| `quay.io/modh/fms-hf-tuning` | `v3.1.0` | users run fine-tuning on this image with Kubeflow Training Operator v1, which RHOAI 3.5 lists as **Deprecated** (RHOAIENG-37682) |
+| `quay.io/modh/fms-hf-tuning` | `v3.1.0` | users run fine-tuning on this image with Kubeflow Training Operator v1, which RHOAI 3.5 lists as **Deprecated** (RHAI-87041) |
 
 Nothing RHOAI deploys references these. The KubeRay controller that runs Ray
 clusters is in the bundle; these are the images the Ray clusters themselves run.
@@ -247,7 +247,7 @@ deprecated tier rather than in a bug.
 - For 3.3 and later it filters out only old `quay.io/modh` notebook
   repositories. For 3.5.2 the published list equals the source file exactly.
 - The source file groups the images under comments (deprecated, RHAIRFE-895,
-  RHOAIENG-75433, RHOAIENG-37682). Those comments don't reach the published
+  RHAI-115465, RHAI-87041). Those comments don't reach the published
   file.
 
 ## oc-mirror does deduplicate these layers

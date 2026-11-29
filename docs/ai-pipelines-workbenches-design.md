@@ -104,7 +104,7 @@ troubleshooting"][pipe] Observed on the cluster, from the CRD schema:
 | `spec.podToPodTLS` | Defaults to true |
 | `spec.mlflow.integrationMode` | `AUTODETECT` (default) or `DISABLED` |
 
-Planned, **not shipped**: RHOAIENG-93742 (Closed, fixVersion 3.6 GA) enables
+Planned, **not shipped**: RHAI-128615 (Closed, fixVersion 3.6 GA) enables
 `managedPipelines` by default for the AutoML/AutoRAG GA. RHAISTRAT-2851
 (draft, New) adds IRSA/STS S3 authentication to the pipeline server UI.
 
@@ -178,7 +178,7 @@ Supported Configurations article **(unverified, see Risks)**.
 
 **Known issues and limits.**
 
-- RHOAIENG-48753: with Kubernetes pipeline storage, an Elyra pipeline name
+- RHAI-95448: with Kubernetes pipeline storage, an Elyra pipeline name
   that is not DNS-compliant fails with a misleading endpoint error. Use
   DNS-compliant names. [RN §7.5][rn]
 - Elyra is only in JupyterLab images derived from Standard Data Science (not

@@ -79,8 +79,8 @@ gateway namespace once telemetry is on (KB-7146363 step 4 and its verification b
 **[fact]** COO versions: KB-7146363 says COO up to 1.4.0 was pinned because later CSVs broke the
 dashboard, and that "for RHOAI 3.4.2 or higher it is possible to set COO 1.5.1 or higher". The hub
 values file already comments `coo-version: cluster-observability-operator.v1.5.3`.
-RHOAIENG-96473 (COO × RHOAI support matrix, in Review, fix 3.6 GA) records that no tested matrix
-exists yet, and links RHOAIENG-69213 "COO v1.5.0 broken RHOAI 3.4 Observability Dashboard".
+RHAI-130851 (COO × RHOAI support matrix, in Review, fix 3.6 GA) records that no tested matrix
+exists yet, and links RHAI-111182 "COO v1.5.0 broken RHOAI 3.4 Observability Dashboard".
 
 ### 2.2 The metrics the dashboard queries (MaaS-3.5 §1.18.1, Table 1.5)
 
@@ -146,7 +146,7 @@ With the default, expect one row per subscription and model with an empty or agg
   `spec: {}`, and no TelemetryPolicy exists. A default inside an absent parent object is never
   applied, so telemetry is **effectively off** until `spec.telemetry` is written. Write it
   explicitly. Do not rely on the default.
-- **[fact]** MaaS-3.5 §1.2 calls UWM required. RHOAIENG-95098 (Review, fix 3.7 EA) says that in 3.5
+- **[fact]** MaaS-3.5 §1.2 calls UWM required. RHAI-129607 (Review, fix 3.7 EA) says that in 3.5
   "UWM is not required ... observability relies solely on the COO stack", and that the Cluster and
   Models dashboards wrongly still read UWM. Practical reading: keep UWM on, because the MaaS
   readiness check and the Models tab both use it, **and** run the COO stack for the Usage tab.
@@ -214,7 +214,7 @@ limited_calls                                                                (no
   `https:8443` (with `METRICS_PORT=9090` in its environment). Prometheus drops every maas-api target.
   **[unverified]** The same PodMonitor under the COO stack would drop them too, so
   `maas_api_http_requests_total` and `maas_api_token_mint_total` are probably unavailable on 3.5.2
-  whichever stack you run. RHOAIENG-103285 (New, fix 3.7 EA) notes that 3.5.x maas-api PodMonitors
+  whichever stack you run. RHAI-136036 (New, fix 3.7 EA) notes that 3.5.x maas-api PodMonitors
   are scraped by nothing, and that the 3.5.2 maas-controller PodMonitor is plain HTTP.
 - **[live]** Two vLLM PodMonitors (`kserve-llm-isvc-vllm-engine` and `...-default`) select the same
   pods. Every vLLM series is scraped twice (462 + 462) under different `job` labels. Ratios such as
@@ -558,13 +558,13 @@ Risks and unknowns:
   merges `user-workload-monitoring-config` (§4.4). This is a candidate AutoShift upstream issue.
 - **Metric-name mismatch** (`authorized_hits` live and `authorized_hits_total` in the docs) could
   make the Usage tab read zero. **[unverified]** until T2.4.
-- **maas-api metrics are unscrapeable on 3.5.2** (port-name mismatch; RHOAIENG-103285). The
+- **maas-api metrics are unscrapeable on 3.5.2** (port-name mismatch; RHAI-136036). The
   `maas_api_*` per-tenant metrics in §1.18.1 will be missing. **[unverified]** under COO. Candidate
   Jira if T2.8 confirms it.
 - **Duplicate vLLM PodMonitors** double plain sums. Worth a Jira if the Models tab shows doubled
   counts.
-- **COO compatibility** has broken the dashboard before (RHOAIENG-69213). There is no published
-  matrix (RHOAIENG-96473). Pin the version and validate the Usage tab before any COO upgrade.
+- **COO compatibility** has broken the dashboard before (RHAI-111182). There is no published
+  matrix (RHAI-130851). Pin the version and validate the Usage tab before any COO upgrade.
 - **Perses has no auth of its own** (RHOAIENG-99814, fix reverted). This is acceptable while access
   is cluster-admin only. Revisit for the 3.5 user-scoped dashboards.
 - **Hub load:** stage 2 adds roughly eight pods and two PVs. Platform Prometheus is already at

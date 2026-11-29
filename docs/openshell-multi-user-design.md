@@ -120,13 +120,13 @@ On Kubernetes, `workspace_mode` maps workspaces to namespaces:
 - **RHOAI 3.6 plan** (RHAISTRAT-2467, Release Pending; the decision dated
   2026-10-01 is "Option A v2"):
   - **One gateway per namespace, with the customer's own OIDC provider.**
-    Keycloak is validated first, Entra ID next (RHOAIENG-98882).
+    Keycloak is validated first, Entra ID next (RHAI-132638).
   - **No OpenShift accounts for end users.**
   - Provider and sandbox records are gateway-wide, "so isolation means separate
     Gateways".
   - A standalone OpenShell UI per gateway behind oauth2-proxy, with no change to
     the RHOAI dashboard. An installer delivers it (RHAISTRAT-2715,
-    RHOAIENG-97763).
+    RHAI-131948).
   - Technology Preview, and FIPS clusters are excluded (RHAISTRAT-2717).
 - **Later**: console integration and per-user token exchange are 3.7 follow-ups
   (RHAISTRAT-2183, "OpenShell user identity delegation via token exchange for
@@ -264,5 +264,5 @@ For option C with T2 and M2, the smallest step that is really multi-user:
   <https://access.redhat.com/documentation/en-us/red_hat_build_of_keycloak/26.6/html-single/server_administration_guide/index>
 - ZTWIM on FIPS: <https://access.redhat.com/solutions/7144070>
 - Jira: RHAISTRAT-2467 (3.6 UI and the Option A v2 decision), RHAISTRAT-2715
-  and RHOAIENG-97763 (installer), RHAISTRAT-2514 (topology), RHOAIENG-98882
+  and RHAI-131948 (installer), RHAISTRAT-2514 (topology), RHAI-132638
   (OIDC provider docs), RHAISTRAT-2183 (token exchange), RHAISTRAT-2717 (FIPS)

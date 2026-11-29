@@ -666,7 +666,7 @@ Add to `docs/rebuild-fips-plan.md` §6: "RHOKP indexes with the key on a FIPS no
 2. **Licensing.** Without an MCT3718-derived key, search does not work at all. An external
    unauthenticated Route would breach the EULA's "internal use only".
 3. **Prototype gateway untested**, with a known listener-split `tools/call` risk and a coexistence
-   risk with MaaS on one Kuadrant (RHOAIENG-103137).
+   risk with MaaS on one Kuadrant (RHAI-135894).
 4. **Tool approvals and inspection** may make the docs tool unusable in the console until
    annotations or settings are adjusted (§7.2, §7.3).
 5. **Capacity.** A second RHOKP adds about 2 CPU, 2–4Gi memory and tens of GiB of ephemeral storage
