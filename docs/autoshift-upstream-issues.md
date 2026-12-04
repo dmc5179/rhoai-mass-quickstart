@@ -4,7 +4,7 @@ Found while adding the RHOAI MaaS policies on the `rhoai-maas` branch. Each is
 reproducible from a clean clone and verified against the source, not inferred.
 Ordered by how early a new contributor hits them.
 
-**Status (2026-11-11).** Live state is on GitHub; this table is a snapshot.
+**Status (2026-12-04).** Live state is on GitHub; this table is a snapshot.
 
 Issues filed:
 
@@ -15,19 +15,19 @@ Issues filed:
 | #278 | Scaffolded policy names over 40 characters | Closed | PR #311 (merged) |
 | #279 | `--dependency` doubles the `policy-` prefix | Closed | PR #312 (merged) |
 | #280 | `generate-policy.sh` creates no README | Closed | PR #313 (merged) |
-| #281 | MultiClusterHub hook races the operator webhook | Open | PR #326 (open; needs one fresh ACM install to confirm) |
-| #282 | AWS node policies reconstruct the subnet | Open | PR #325 (open) |
+| #281 | MultiClusterHub hook races the operator webhook | Open | PR #326 (open, mergeable, waiting on review since 2026-11-19; still needs a fresh ACM install to confirm) |
+| #282 | AWS node policies reconstruct the subnet | Closed | PR #325 (merged 2026-12-01) |
 | #283 | GPU operator OperatorGroup | Closed, not planned | Not an upstream bug: the policy was not upstream. Folded into PR #323 |
-| #284 | infra-nodes reads an AWS-only field | Open | PR #309 (open, review changes pushed) |
+| #284 | infra-nodes reads an AWS-only field | Closed | PR #309 (merged 2026-11-23) |
 | #285 | ACM shadows the machine short names | Closed | PR #308 (merged) |
 | #287 | NFD labels PCI devices by class | Closed 2026-11-18 (by us, citing #303) | Fixed by the maintainer in #303 (vendor labels by default); PR #324 adds rules keyed by name. Our PR #291 was closed as superseded |
 | #288 | disconnected-mirror `musthave` on lists | Closed | PR #292 (merged) |
 | #289 | `mustonlyhave` does not strip metadata on adoption | Closed | PR #293 (merged) |
 | #290 | `adopt` activates every policy at once | Open | Design request, no PR |
 | #321 | Harness: synthetic config overrides leak into the hub config | Closed | PR #322 (merged) |
-| #336 | `generate-imageset-config.sh` mirrors only channel heads, so pinned operators cannot install disconnected | Open (filed 2026-11-13) | `pr/imageset-version-pins` 74516b60 (rebased on main 2026-11-19), not pushed; asks the maintainer whether release mode honours pins (815 to 1455 images) |
-| #337 | Disconnected mirrors miss the Service Mesh 3 version the ingress operator installs for Gateway API | Open (filed 2026-11-13; premise corrected 2026-11-19: the ingress operator runs istiod itself, the image is in the bundle `GATEWAY_API_OPERATOR_VERSION` names) | `pr/imageset-gateway-api-mesh` 3c6be75d, rebased on main and reworded, stacked on #336's branch, not pushed |
-| #349 | `_example.yaml` pins `trident-operator.v25.06.0`, absent from the v4.22 certified catalog | Open (filed 2026-11-19; correction comment added) | PR #350 pins v26.6.2. The scheduled channel-update script never lists trident; separately it exits silently when pointed at `_example.yaml` alone (greedy colon parse of `openshift-version`) |
+| #336 | `generate-imageset-config.sh` mirrors only channel heads, so pinned operators cannot install disconnected | Open (filed 2026-11-13) | Done: PR #347 (closed 2026-12-03; its commits landed on main inside #348's squash merge) and PR #414 (open, fixes the last review note — a pin taking the wrong channel when one values file has two entries on different channels) |
+| #337 | Disconnected mirrors miss the Service Mesh 3 version the ingress operator installs for Gateway API | Closed 2026-12-01 | PR #348 (merged 2026-12-01). Premise corrected 2026-11-19: the ingress operator runs istiod itself, the image is in the bundle `GATEWAY_API_OPERATOR_VERSION` names |
+| #349 | `_example.yaml` pins `trident-operator.v25.06.0`, absent from the v4.22 certified catalog | Closed 2026-11-19 | PR #350 (merged 2026-11-19) pins v26.6.2. The scheduled channel-update script never lists trident; separately it exits silently when pointed at `_example.yaml` alone (greedy colon parse of `openshift-version`) |
 
 Policy PRs for the RHOAI MaaS stack, reshaped to the maintainer's conventions (a `config.<component>`
 section merged over a base spec; applicability in placement predicates; readiness checks that call
@@ -35,20 +35,24 @@ section merged over a base spec; applicability in placement predicates; readines
 
 | PR | Policy | State |
 |---|---|---|
-| #315 | leader-worker-set | Open, review changes pushed |
-| #316 | connectivity-link | Open, review changes pushed |
-| #317 | gpu-nodes | Open, review changes pushed |
-| #323 | nvidia-gpu-operator (replaces #83 at the maintainer's request) | Open |
-| #324 | node-feature-discovery: `nodeFeatureRules` keyed by name | Open |
+| #315 | leader-worker-set | Merged 2026-12-01 |
+| #316 | connectivity-link | Open; merges of `main` and review fixes pushed 2026-12-03, re-review requested |
+| #317 | gpu-nodes | Merged 2026-12-01 |
+| #323 | nvidia-gpu-operator (replaces #83 at the maintainer's request) | Merged 2026-11-23 |
+| #324 | node-feature-discovery: `nodeFeatureRules` keyed by name | Merged 2026-11-23 |
+| #327 | cluster-autoscaler | Merged 2026-12-01 |
+| #366 | mcp-gateway | Open; stacked on #316, merges of `main` and review fixes pushed 2026-12-03, all CodeRabbit threads answered |
 
-Opened since: #327 (cluster-autoscaler). openshift-lightspeed is upstream as the maintainer's own
-#331, so our `pr/openshift-lightspeed` is superseded.
+openshift-lightspeed is upstream as the maintainer's own #331, so our `pr/openshift-lightspeed` is
+superseded.
 
 Still to come, in dependency order: openshift-ai, openshift-ai-maas, openshift-ai-models (branches
-pushed to the fork, no upstream PR yet), then model-egress, the OpenShell operators, gitops-workloads,
-htpasswd-users and mcp-gateway. The #327 follow-up (worker and infra node policies release
-`spec.replicas` once a MachineAutoscaler manages the MachineSet, using the annotation check proved
-live on gpu-nodes on 2026-11-19) waits for #309 and #325.
+pushed to the fork, no upstream PR yet), then model-egress, the OpenShell operators and
+gitops-workloads. mcp-gateway is filed as #366. htpasswd-users and group-rbac are held for now, since
+upstream gained policies overlapping them (see the 2026-12-04 status). The #327 follow-up (worker and
+infra node policies release `spec.replicas` once a MachineAutoscaler manages the MachineSet, using the
+annotation check proved live on gpu-nodes on 2026-11-19) is unblocked now that #309 and #325 have
+merged.
 
 **2026-11-26 updates.** Opened #366 (mcp-gateway), stacked on #316 because it needs the
 connectivity-link policy; it adds `gateway.authorinoTLS` (default true) for clusters where Authorino
@@ -56,15 +60,24 @@ serves plain gRPC. Review rounds answered with new commits and a plain push:
 
 | PR | Change | Reply |
 |---|---|---|
-| #325 | mismatch check fails only on security groups the worker lacks or a different subnet; `customMessage`; quoted tags; `TestAWSNodePolicies_ExistingMachineSet` | posted |
-| #315 | cert-manager prerequisite in README, example and readiness | posted; readiness rework (LeaderWorkerSetOperator status, `lws-controller-manager`) committed locally, to confirm on a live cluster before pushing |
-| #364 | README rollback order | none needed |
-| #347 | truncated catalog fails; lowest pin by semver; pins stay with their channel | posted |
-| #348 | three Service Mesh discovery fixes; merged #347 (pin scoping changes one fallback expectation) | posted |
-| #327 | unplacement wait, scoped cleanup, GPU and infra examples active; storage MachineSets lose their MachineAutoscaler (`mustnothave`) | drafted |
+| #325 | mismatch check fails only on security groups the worker lacks or a different subnet; `customMessage`; quoted tags; `TestAWSNodePolicies_ExistingMachineSet` | posted; merged 2026-12-01 |
+| #315 | cert-manager prerequisite in README, example and readiness | posted; merged 2026-12-01, readiness rework included |
+| #364 | README rollback order | none needed; merged 2026-11-30 |
+| #347 | truncated catalog fails; lowest pin by semver; pins stay with their channel | posted; closed 2026-12-03, see the 2026-12-04 status below |
+| #348 | three Service Mesh discovery fixes; merged #347 (pin scoping changes one fallback expectation) | posted; merged 2026-12-01 |
+| #327 | unplacement wait, scoped cleanup, GPU and infra examples active; storage MachineSets lose their MachineAutoscaler (`mustnothave`) | merged 2026-12-01 |
 
-Merges of `main` into #315, #327 and #366 (one `_example.yaml` conflict each, both blocks kept)
-are committed locally.
+**2026-12-04 status.** Twelve PRs merged since the last update: #350 (2026-11-19); #309, #323, #324 and
+#351 (2026-11-23); #363 (2026-11-25); #364 (2026-11-30); #315, #325, #348, #327 and #317 (2026-12-01).
+#347 was closed on 2026-12-03 rather than merged: its three commits reached main inside #348's squash
+merge (`TestTruncatedCatalogFails`, `TestPinPrereleaseIsTheLowest` and `TestPinValidatedOnItsOwnChannel`
+are on main), and its one remaining CodeRabbit note — a pin taking the wrong channel when one values
+file has two entries on different channels — is fixed in the new #414. #316 and #366 both got merges of
+`main` and review fixes on 2026-12-03; every CodeRabbit thread on #366 is answered, and #366 carries a
+security fix (the `authorinoTLS` condition no longer drops the public AuthPolicy). Re-review is
+requested on #316. #326 is still open, mergeable and waiting on review since 2026-11-19. Upstream also
+gained project-onboarding (#362), htpasswd (#233) and configVariables (#191), which overlap our
+unsubmitted group-rbac and htpasswd-users — ask the maintainer before reworking those.
 
 **mcp-gateway, before its PR (2026-11-25).** The policy was cherry-picked onto `rhoai-maas` from
 `wip/mcp-gateway-instance` (`dcc83176`, `b7cb50df`) and enabled on the lab (`e217688e`). Its first
