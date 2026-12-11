@@ -741,6 +741,47 @@ PY
         fi
         [ -n "$wasm_info" ] && info "startup load race logged, then loaded (no 503s):${wasm_info}"
 
+        # The check above needs traffic in the last 15 minutes or a pod whose every fetch
+        # failed. This one asks each MaaS gateway pod directly: one unauthenticated GET
+        # through a port-forward to that pod alone. A pod with the plugin answers 401 from
+        # Authorino; a pod without it answers 503 with an empty body (wasm_fail_stream).
+        # Through the Route the two mix, so one bad pod reads as "MaaS fails about half the
+        # time" (2026-12-10: one of two pods broken for 11 h after a power cycle). New pods the
+        # gateway HPA adds can hit the same load race, so a pod that passed once is not proof.
+        maas_host="$(run get gateway maas-default-gateway -n openshift-ingress \
+                     -o jsonpath='{.spec.listeners[?(@.protocol=="HTTPS")].hostname}' | awk '{print $1}')"
+        if [ -n "$maas_host" ]; then
+            probe_bad=""; probe_n=0
+            for gp in $(run get pods -n openshift-ingress -l gateway.networking.k8s.io/gateway-name=maas-default-gateway \
+                        --field-selector=status.phase=Running -o name); do
+                lport=$((20000 + RANDOM % 20000))
+                timeout 30 "$OC" port-forward -n openshift-ingress "$gp" "${lport}:443" >/dev/null 2>&1 &
+                pf=$!
+                code=""
+                for _ in 1 2 3 4 5 6 7 8 9 10; do
+                    sleep 1
+                    code="$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 \
+                            --resolve "${maas_host}:${lport}:127.0.0.1" "https://${maas_host}:${lport}/maas-api/v1/models" 2>/dev/null)"
+                    [ "$code" != "000" ] && [ -n "$code" ] && break
+                done
+                kill "$pf" 2>/dev/null; wait "$pf" 2>/dev/null
+                probe_n=$((probe_n + 1))
+                case "$code" in
+                    401) ;;
+                    503) probe_bad="${probe_bad}  ${gp#pod/}: 503 (no Kuadrant plugin)"$'\n' ;;
+                    *)   probe_bad="${probe_bad}  ${gp#pod/}: unexpected ${code:-no answer} (expected 401)"$'\n' ;;
+                esac
+            done
+            if [ -n "$probe_bad" ]; then
+                bad "MaaS gateway pod(s) failed a direct unauthenticated probe" \
+                    "${probe_bad}Fix for a 503: oc delete pod <pod> -n openshift-ingress (the Deployment recreates it),
+                 then re-run this section. Probe by hand: oc port-forward -n openshift-ingress <pod> 18443:443 and
+                 curl -sk --resolve ${maas_host}:18443:127.0.0.1 https://${maas_host}:18443/maas-api/v1/models"
+            elif [ "$probe_n" -gt 0 ]; then
+                ok "every MaaS gateway pod (${probe_n}) answers a direct unauthenticated probe with 401"
+            fi
+        fi
+
         # Red Hat solution 7148630. With Connectivity Link 1.4 or later the
         # endpoint picker runs before the model header exists, so requests
         # succeed but skip prefix-cache and load-aware scheduling. The MaaS fix
