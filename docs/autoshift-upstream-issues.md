@@ -4,7 +4,18 @@ Found while adding the RHOAI MaaS policies on the `rhoai-maas` branch. Each is
 reproducible from a clean clone and verified against the source, not inferred.
 Ordered by how early a new contributor hits them.
 
-**Status (2026-12-04).** Live state is on GitHub; this table is a snapshot.
+**Status (2026-12-13).** Live state is on GitHub; these tables are a snapshot. 34 PRs opened: 30
+merged, 2 closed, 2 open. Both open PRs have maintainer feedback from 2026-12-07 still to answer.
+
+Open PRs:
+
+| PR | Subject | State |
+|---|---|---|
+| #366 | mcp-gateway policy (Connectivity Link 1.5) | Open. The maintainer tested it on 2026-12-07: the policies go Compliant, 401 without a token, and tool authorization gives 403 per ServiceAccount. Two findings to fix: (1) `tools/list` is not filtered, because the public AuthPolicy sends `x-authorized-tools` with an `allowed-tools` claim while the Connectivity Link 1.5 broker reads `x-mcp-authorized` with an `allowed-capabilities` claim, nested by capability type (renamed in mcp-gateway 0.7.0); (2) the Gateway gets a public LoadBalancer serving plain HTTP, fixed as in #415 with a `<gateway>-options` ConfigMap (`service.spec.type: ClusterIP`) referenced from the Gateway's `spec.infrastructure.parametersRef` |
+| #326 | acm-bootstrap: wait for the MultiClusterHub webhook | Open, changes requested 2026-12-07. The hook's Role in `crd-reader.yaml` lacks `get` on core `endpoints`, so the `oc get endpoints` call in `wait-for-mch-ready.sh` is Forbidden, hidden by `/dev/null`, and the hook can never succeed. Fixes #281 |
+
+Merged since the 2026-12-04 status: #316 (connectivity-link) and #414 (version pins keep their own
+entry's channel, which closed #336), both on 2026-12-07.
 
 Issues filed:
 
@@ -15,7 +26,7 @@ Issues filed:
 | #278 | Scaffolded policy names over 40 characters | Closed | PR #311 (merged) |
 | #279 | `--dependency` doubles the `policy-` prefix | Closed | PR #312 (merged) |
 | #280 | `generate-policy.sh` creates no README | Closed | PR #313 (merged) |
-| #281 | MultiClusterHub hook races the operator webhook | Open | PR #326 (open, mergeable, waiting on review since 2026-11-19; still needs a fresh ACM install to confirm) |
+| #281 | MultiClusterHub hook races the operator webhook | Open | PR #326 (open, changes requested 2026-12-07: missing `endpoints` permission in the hook's Role; still needs a fresh ACM install to confirm) |
 | #282 | AWS node policies reconstruct the subnet | Closed | PR #325 (merged 2026-12-01) |
 | #283 | GPU operator OperatorGroup | Closed, not planned | Not an upstream bug: the policy was not upstream. Folded into PR #323 |
 | #284 | infra-nodes reads an AWS-only field | Closed | PR #309 (merged 2026-11-23) |
@@ -25,7 +36,7 @@ Issues filed:
 | #289 | `mustonlyhave` does not strip metadata on adoption | Closed | PR #293 (merged) |
 | #290 | `adopt` activates every policy at once | Open | Design request, no PR |
 | #321 | Harness: synthetic config overrides leak into the hub config | Closed | PR #322 (merged) |
-| #336 | `generate-imageset-config.sh` mirrors only channel heads, so pinned operators cannot install disconnected | Open (filed 2026-11-13) | Done: PR #347 (closed 2026-12-03; its commits landed on main inside #348's squash merge) and PR #414 (open, fixes the last review note — a pin taking the wrong channel when one values file has two entries on different channels) |
+| #336 | `generate-imageset-config.sh` mirrors only channel heads, so pinned operators cannot install disconnected | Closed 2026-12-07 | PR #347 (closed 2026-12-03; its commits landed on main inside #348's squash merge) and PR #414 (merged 2026-12-07; a pin no longer takes the wrong channel when one values file has two entries on different channels) |
 | #337 | Disconnected mirrors miss the Service Mesh 3 version the ingress operator installs for Gateway API | Closed 2026-12-01 | PR #348 (merged 2026-12-01). Premise corrected 2026-11-19: the ingress operator runs istiod itself, the image is in the bundle `GATEWAY_API_OPERATOR_VERSION` names |
 | #349 | `_example.yaml` pins `trident-operator.v25.06.0`, absent from the v4.22 certified catalog | Closed 2026-11-19 | PR #350 (merged 2026-11-19) pins v26.6.2. The scheduled channel-update script never lists trident; separately it exits silently when pointed at `_example.yaml` alone (greedy colon parse of `openshift-version`) |
 
@@ -36,23 +47,40 @@ section merged over a base spec; applicability in placement predicates; readines
 | PR | Policy | State |
 |---|---|---|
 | #315 | leader-worker-set | Merged 2026-12-01 |
-| #316 | connectivity-link | Open; merges of `main` and review fixes pushed 2026-12-03, re-review requested |
+| #316 | connectivity-link | Merged 2026-12-07 |
 | #317 | gpu-nodes | Merged 2026-12-01 |
 | #323 | nvidia-gpu-operator (replaces #83 at the maintainer's request) | Merged 2026-11-23 |
 | #324 | node-feature-discovery: `nodeFeatureRules` keyed by name | Merged 2026-11-23 |
 | #327 | cluster-autoscaler | Merged 2026-12-01 |
-| #366 | mcp-gateway | Open; stacked on #316, merges of `main` and review fixes pushed 2026-12-03, all CodeRabbit threads answered |
+| #366 | mcp-gateway | Open; #316 merged under it. Maintainer test findings from 2026-12-07 to fix (see Open PRs above) |
 
-openshift-lightspeed is upstream as the maintainer's own #331, so our `pr/openshift-lightspeed` is
-superseded.
+openshift-lightspeed went upstream as #331, so `pr/openshift-lightspeed` is superseded, as is
+`pr/mcp-gateway` (replaced by #366's `pr/mcp-gateway-1.5`).
 
-Still to come, in dependency order: openshift-ai, openshift-ai-maas, openshift-ai-models (branches
-pushed to the fork, no upstream PR yet), then model-egress, the OpenShell operators and
-gitops-workloads. mcp-gateway is filed as #366. htpasswd-users and group-rbac are held for now, since
-upstream gained policies overlapping them (see the 2026-12-04 status). The #327 follow-up (worker and
-infra node policies release `spec.replicas` once a MachineAutoscaler manages the MachineSet, using the
-annotation check proved live on gpu-nodes on 2026-11-19) is unblocked now that #309 and #325 have
-merged.
+Not yet submitted (fork branches with no upstream PR). On 2026-12-13 each had `main` merged in,
+passed `make test` and Vale (0 errors, 0 warnings), and was pushed to the fork:
+
+| Branch | Content | Notes |
+|---|---|---|
+| `pr/openshift-ai` | openshift-ai policy, mirroring cert-manager, with the disconnected prerequisites | First in the dependency chain |
+| `pr/openshift-ai-maas` | MaaS settings in `config.openshift-ai-maas`: opt-in telemetry and maas-api HA | Needs openshift-ai |
+| `pr/openshift-ai-models` | openshift-ai-models policy | Needs openshift-ai-maas |
+| `pr/model-egress` | model-egress policy | After the three above |
+| `pr/openshell-operators` | The OLM operators OpenShell depends on | Independent |
+| `pr/adding-a-platform-docs` | Docs: how to add a platform | Independent |
+
+Could become upstream PRs (on `rhoai-maas` only, or not started):
+
+| Item | State |
+|---|---|
+| gitops-workloads | On `rhoai-maas`; last in the planned order |
+| htpasswd-users, group-rbac | Held: upstream gained htpasswd (#233), project-onboarding (#362) and configVariables (#191), which overlap. Ask the maintainer before reworking |
+| rhbk | Overlaps upstream's `feat/keycloak` branch; check before proposing |
+| osc (sandboxed containers) | On `rhoai-maas`. Live Kata-on-AWS work found traps a policy must handle: `checkNodeEligibility` needs the `feature.node.kubernetes.io/runtime.kata` label, and a KataConfig delete with no eligible nodes stalls on its finalizer |
+| agent-sandbox, open-webui, opencode, hermes-agent | Lab and demo policies; probably too early or too narrow for upstream |
+| #327 follow-up | Worker and infra node policies release `spec.replicas` once a MachineAutoscaler manages the MachineSet, using the annotation check proved live on gpu-nodes on 2026-11-19. Unblocked since #309 and #325 merged |
+| #290 design | A preview or staged rollout for `adopt`; needs the maintainer's view first |
+| ztwim | Stood down in favour of upstream #246 (see below) |
 
 **2026-11-26 updates.** Opened #366 (mcp-gateway), stacked on #316 because it needs the
 connectivity-link policy; it adds `gateway.authorinoTLS` (default true) for clusters where Authorino
