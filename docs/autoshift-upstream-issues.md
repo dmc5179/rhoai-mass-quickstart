@@ -4,18 +4,22 @@ Found while adding the RHOAI MaaS policies on the `rhoai-maas` branch. Each is
 reproducible from a clean clone and verified against the source, not inferred.
 Ordered by how early a new contributor hits them.
 
-**Status (2026-12-13).** Live state is on GitHub; these tables are a snapshot. 34 PRs opened: 30
-merged, 2 closed, 2 open. Both open PRs have maintainer feedback from 2026-12-07 still to answer.
+**Status (2026-12-15).** Live state is on GitHub; these tables are a snapshot. 36 PRs opened: 31
+merged, 2 closed, 3 open. All three pass CI. #366 and #326 wait on the maintainer's re-review; #436
+has review changes to make.
 
 Open PRs:
 
 | PR | Subject | State |
 |---|---|---|
-| #366 | mcp-gateway policy (Connectivity Link 1.5) | Open. The maintainer tested it on 2026-12-07: the policies go Compliant, 401 without a token, and tool authorization gives 403 per ServiceAccount. Two findings to fix: (1) `tools/list` is not filtered, because the public AuthPolicy sends `x-authorized-tools` with an `allowed-tools` claim while the Connectivity Link 1.5 broker reads `x-mcp-authorized` with an `allowed-capabilities` claim, nested by capability type (renamed in mcp-gateway 0.7.0); (2) the Gateway gets a public LoadBalancer serving plain HTTP, fixed as in #415 with a `<gateway>-options` ConfigMap (`service.spec.type: ClusterIP`) referenced from the Gateway's `spec.infrastructure.parametersRef` |
-| #326 | acm-bootstrap: wait for the MultiClusterHub webhook | Open, changes requested 2026-12-07. The hook's Role in `crd-reader.yaml` lacks `get` on core `endpoints`, so the `oc get endpoints` call in `wait-for-mch-ready.sh` is Forbidden, hidden by `/dev/null`, and the hook can never succeed. Fixes #281 |
+| #436 | openshift-gitops: stop when `acm-cli-downloads` is missing instead of rendering an empty image | Opened 2026-12-13. The maintainer reviewed it on 2026-12-14 ("the right fix") and asked for two changes before merge, both also raised by CodeRabbit: (1) a `customMessage.noncompliant` filter on `gitops-systems-argocd-instance`, because the ~43 KB template's dump pushes the `fail` text past the 4096-byte cut; (2) a bounded loop for the second `acm-cli-downloads` wait in the script `generate-bootstrap-installer.sh` writes, which loops forever if the Deployment never appears. Two nits: drop a sentence in `docs/quickstart.md` that describes past behavior, and split the one-line `if ... fail ... end`. All four done in `52deb48b` on 2026-12-15; reply posted |
+| #366 | mcp-gateway policy (Connectivity Link 1.5) | Open. The maintainer tested it on 2026-12-07 and found two problems, both fixed in `1b0773b3` on 2026-12-14: the AuthPolicy now sends `x-mcp-authorized` with the nested `allowed-capabilities` claim the Connectivity Link 1.5 broker reads, and a `<name>-options` ConfigMap makes the Gateway Service ClusterIP. Retested on a fresh OpenShift 4.22.18 hub with Connectivity Link 1.5.1 and reported on the PR. Waiting on re-review |
+| #326 | acm-bootstrap: wait for the MultiClusterHub webhook | Open, changes requested 2026-12-07 (the hook's Role lacked `get` on core `endpoints`). Fixed in `af6653aa` on 2026-12-14: the Role grants `get` on the one Endpoints object, and the script stops at once with a clear message if the read is forbidden. Waiting on re-review. Live check posted 2026-12-15: on a hub with ACM already running, the hook exits 0, stops at once when the Role lacks `endpoints`, and times out with recovery steps when the webhook never serves. Fixes #281 |
 
 Merged since the 2026-12-04 status: #316 (connectivity-link) and #414 (version pins keep their own
-entry's channel, which closed #336), both on 2026-12-07.
+entry's channel, which closed #336), both on 2026-12-07; #437 (connectivity-link creates the
+`openshift-default` GatewayClass before the operator) on 2026-12-14. The Connectivity Link 1.5 behavior
+behind #437 is filed in Jira.
 
 Issues filed:
 
@@ -26,7 +30,7 @@ Issues filed:
 | #278 | Scaffolded policy names over 40 characters | Closed | PR #311 (merged) |
 | #279 | `--dependency` doubles the `policy-` prefix | Closed | PR #312 (merged) |
 | #280 | `generate-policy.sh` creates no README | Closed | PR #313 (merged) |
-| #281 | MultiClusterHub hook races the operator webhook | Open | PR #326 (open, changes requested 2026-12-07: missing `endpoints` permission in the hook's Role; still needs a fresh ACM install to confirm) |
+| #281 | MultiClusterHub hook races the operator webhook | Open | PR #326 (open; the 2026-12-07 change request, a missing `endpoints` permission in the hook's Role, fixed 2026-12-14; waiting on re-review) |
 | #282 | AWS node policies reconstruct the subnet | Closed | PR #325 (merged 2026-12-01) |
 | #283 | GPU operator OperatorGroup | Closed, not planned | Not an upstream bug: the policy was not upstream. Folded into PR #323 |
 | #284 | infra-nodes reads an AWS-only field | Closed | PR #309 (merged 2026-11-23) |
@@ -52,10 +56,10 @@ section merged over a base spec; applicability in placement predicates; readines
 | #323 | nvidia-gpu-operator (replaces #83 at the maintainer's request) | Merged 2026-11-23 |
 | #324 | node-feature-discovery: `nodeFeatureRules` keyed by name | Merged 2026-11-23 |
 | #327 | cluster-autoscaler | Merged 2026-12-01 |
-| #366 | mcp-gateway | Open; #316 merged under it. Maintainer test findings from 2026-12-07 to fix (see Open PRs above) |
+| #366 | mcp-gateway | Open; #316 merged under it. Maintainer test findings from 2026-12-07 fixed 2026-12-14; waiting on re-review (see Open PRs above) |
 
-openshift-lightspeed went upstream as #331, so `pr/openshift-lightspeed` is superseded, as is
-`pr/mcp-gateway` (replaced by #366's `pr/mcp-gateway-1.5`).
+openshift-lightspeed went upstream as #331 and mcp-gateway as #366, so the superseded fork branches
+`pr/openshift-lightspeed` and `pr/mcp-gateway` were deleted on 2026-12-15.
 
 Not yet submitted (fork branches with no upstream PR). On 2026-12-13 each had `main` merged in,
 passed `make test` and Vale (0 errors, 0 warnings), and was pushed to the fork:
@@ -68,6 +72,7 @@ passed `make test` and Vale (0 errors, 0 warnings), and was pushed to the fork:
 | `pr/model-egress` | model-egress policy | After the three above |
 | `pr/openshell-operators` | The OLM operators OpenShell depends on | Independent |
 | `pr/adding-a-platform-docs` | Docs: how to add a platform | Independent |
+| `pr/acs-crs-job` | advanced-cluster-security: the CRS Job waits for Central's Deployment and is recreated when its image changes | Independent. Cut from `main` on 2026-12-15; proven on a test hub through RHACS 5.0.1 to 5.0.2 and a fresh 4.11.7 install. On hold |
 
 Could become upstream PRs (on `rhoai-maas` only, or not started):
 
