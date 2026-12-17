@@ -22,14 +22,17 @@ cluster_is_oidc() {
     [ "$("$OC" get authentications.config.openshift.io cluster -o jsonpath='{.spec.type}' 2>/dev/null)" = "OIDC" ]
 }
 
-# oidc_token <user> <password> [scope]  ->  prints an access token (empty on failure)
+# oidc_token <user> <password> [scope] [field]  ->  prints a token (empty on failure)
 # The scope is optional and defaults to openid. Passing a wider scope makes an
 # optional client scope's audience mapper fire: "openid ogx-api" returns a token whose
 # aud carries the OGX audience, which the OGX gateway requires (the agent-identity-manual
 # repository's ogx-token.sh mints exactly that token).
+# field is access_token (default) or id_token. The API server needs the ID token: its aud
+# is the CLI client id, while the access token's aud is "account", which the cluster's
+# OIDC audiences do not list (seen 2026-12-17; oc's OIDC plugin also sends the ID token).
 oidc_token() {
     local iss cid tep
-    local scope="${3:-openid}"
+    local scope="${3:-openid}" field="${4:-access_token}"
     iss="$("$OC" get authentications.config.openshift.io cluster -o jsonpath='{.spec.oidcProviders[0].issuer.issuerURL}')"
     cid="$("$OC" get authentications.config.openshift.io cluster -o jsonpath='{.spec.oidcProviders[0].oidcClients[?(@.componentName=="cli")].clientID}')"
     tep="$(curl -sk "${iss}/.well-known/openid-configuration" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token_endpoint",""))')"
@@ -38,14 +41,14 @@ oidc_token() {
     # on the host could read it from the process list.
     printf '%s' "$2" | curl -sk -X POST "$tep" --data-urlencode grant_type=password --data-urlencode client_id="$cid" \
         --data-urlencode username="$1" --data-urlencode password@- --data-urlencode scope="$scope" \
-        | python3 -c 'import json,sys; print(json.load(sys.stdin).get("access_token",""))'
+        | FIELD="$field" python3 -c 'import json,os,sys; print(json.load(sys.stdin).get(os.environ["FIELD"],""))'
 }
 
 # _oidc_kubeconfig <user> <password>: a throwaway kubeconfig with that user's token
 _oidc_kubeconfig() {
     local server kc tok
     server="$("$OC" whoami --show-server)"; kc="$(mktemp)"
-    tok="$(oidc_token "$1" "$2")" || { rm -f "$kc"; return 1; }
+    tok="$(oidc_token "$1" "$2" openid id_token)" || { rm -f "$kc"; return 1; }
     [ -n "$tok" ] || { rm -f "$kc"; echo "Error: the OIDC provider gave no token for $1" >&2; return 1; }
     # Written from the environment rather than `oc login --token=...`, which would put the token
     # on a command line. The file is created 0600 by mktemp.
@@ -131,7 +134,7 @@ maas_mint_token() {
     # shellcheck disable=SC1090
     . "$env"
     if cluster_is_oidc; then
-        MAAS_MINT_TOKEN="$(oidc_token "$MAAS_USER" "$MAAS_USER_PASSWORD")"
+        MAAS_MINT_TOKEN="$(oidc_token "$MAAS_USER" "$MAAS_USER_PASSWORD" openid id_token)"   # TokenReview needs the ID token (aud = CLI client)
         MAAS_MINT_IDENTITY="$MAAS_USER"
         [ -n "$MAAS_MINT_TOKEN" ] && return 0
         echo "Error: the OIDC provider gave no token for ${MAAS_USER}" >&2; return 1
